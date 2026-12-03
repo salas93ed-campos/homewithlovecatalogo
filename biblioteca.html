@@ -544,7 +544,7 @@ async function save(filename,data,msgEl){
  catch(e){msgEl.className='msg err';msgEl.textContent=e&&e.code==='declined'?'Descarga cancelada.':'No se pudo descargar ('+(e&&e.code||'error')+').'}
 }
 let zipLib=null;
-function loadZip(){if(zipLib)return zipLib;zipLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>res(window.JSZip);s.onerror=()=>{zipLib=null;rej(new Error('No se pudo cargar el compresor ZIP'))};document.head.appendChild(s)});return zipLib}
+function loadZip(){if(zipLib)return zipLib;zipLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/jszip.min.js';s.onload=()=>res(window.JSZip);s.onerror=()=>{zipLib=null;rej(new Error('No se pudo cargar el compresor ZIP'))};document.head.appendChild(s)});return zipLib}
 async function zipOf(pid,list,extra){
  const JSZip=await loadZip();const z=new JSZip();const all=imgsOf(pid);
  for(const img of list)z.file('fotos/'+fileNameFor(img,all.indexOf(img)),await getBlob(img));
@@ -582,7 +582,7 @@ function renderFicha(){
   ${canEdit?`<div class="f"><label for="sku">Código o SKU</label><div class="row2"><input id="sku" value="${esc(m.sku||'')}" placeholder="El catálogo no trae códigos" ${canEdit?'':'disabled'} style="flex:1"> ${canEdit?'<button class="btn s g" id="skuSave">Guardar</button>':''}</div></div>
   <div class="acts"><button class="btn t" id="toUgc">Utilizar para crear video UGC</button><button class="btn g" id="dlAll" ${list.length?'':'disabled'}>Descargar todas (ZIP)</button></div>`:''}
   ${canEdit&&cur?`<div class="box"><h3>Foto seleccionada</h3>
-   <dl class="kv"><dt>Archivo</dt><dd>${esc(cur.fileName)}</dd><dt>Tipo</dt><dd>${pr&&cur.id===pr.id?'Principal':'Secundaria'}</dd><dt>Formato</dt><dd>${esc(cur.fileFormat)}</dd><dt>Dimensiones</dt><dd>${cur.width} × ${cur.height} px</dd><dt>Tamaño</dt><dd>${cur.sizeBytes?fsize(cur.sizeBytes):'—'}</dd><dt>Subida</dt><dd>${fdate(cur.uploadedAt)}</dd></dl>
+   <dl class="kv"><dt>Archivo</dt><dd>${esc(cur.fileName)}</dd><dt>Tipo</dt><dd>${pr&&cur.id===pr.id?'Principal':'Secundaria'}</dd><dt>Formato</dt><dd>${esc(cur.fileFormat)}</dd><dt>Dimensiones</dt><dd>${esc(cur.width)} × ${esc(cur.height)} px</dd><dt>Tamaño</dt><dd>${cur.sizeBytes?fsize(cur.sizeBytes):'—'}</dd><dt>Subida</dt><dd>${fdate(cur.uploadedAt)}</dd></dl>
    <div class="tags" id="tags">${TAGS.map(t=>`<button class="tag${(cur.tags||[]).includes(t)?' on':''}" data-tag="${esc(t)}" ${canEdit?'':'disabled'}>${esc(t)}</button>`).join('')}</div>
    <div class="acts"><button class="btn s g" id="zoom">Ampliar</button><button class="btn s g" id="dlOne">Descargar</button>${canEdit?`${pr&&cur.id===pr.id?'':'<button class="btn s" id="mkPrim">Hacer principal</button>'}<button class="btn s g" id="rep">Reemplazar</button><span id="delWrap"><button class="btn s g" id="del">Eliminar</button></span>`:''}</div></div>`:''}
  </div></div>`;
