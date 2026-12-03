@@ -256,7 +256,7 @@ dialog.od{width:min(560px,96vw)}
 <script>document.querySelector('.hlogo').src=document.querySelector('.brand img').src</script>
 <div id="notice"></div>
 <div class="bar-tools">
- <input id="q" type="search" placeholder="Buscar productos" aria-label="Buscar productos">
+ <input id="q" type="search" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código">
  <select id="cat" aria-label="Categoría"><option value="">Todas las categorías</option></select>
  <select id="sort" aria-label="Ordenar"><option value="cat">Ordenar por categoría</option><option value="name">Nombre (A–Z)</option><option value="upd" class="edonly">Actualizados recientemente</option><option value="img" class="edonly">Más fotos primero</option><option value="noimg" class="edonly">Sin fotos primero</option></select>
 </div>
@@ -340,7 +340,7 @@ function renderGrid(){
   const n=imgsOf(p.id).length, sku=(meta[p.id]?.sku||'').toLowerCase();
   if(c&&p.coleccion!==c)return false;
   if(filt==='with'&&!n)return false; if(filt==='without'&&n)return false; if(filt==='ugc'&&!meta[p.id]?.ugcReady)return false;
-  if(q){const h=(p.nombre+' '+sku).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');if(!h.includes(q))return false}
+  if(q){const h=(p.nombre+' '+(p.codigo||'')+' '+sku).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');if(!h.includes(q))return false}
   return true});
  const cnt=p=>imgsOf(p.id).length, upd=p=>meta[p.id]?.updatedAt||'';
  const S={cat:(a,b)=>CATS.indexOf(a.coleccion)-CATS.indexOf(b.coleccion)||a.nombre.localeCompare(b.nombre,'es'),name:(a,b)=>a.nombre.localeCompare(b.nombre,'es'),upd:(a,b)=>upd(b).localeCompare(upd(a))||a.nombre.localeCompare(b.nombre,'es'),img:(a,b)=>cnt(b)-cnt(a)||a.nombre.localeCompare(b.nombre,'es'),noimg:(a,b)=>cnt(a)-cnt(b)||a.nombre.localeCompare(b.nombre,'es')};
@@ -350,7 +350,7 @@ function renderGrid(){
   const q=qty.get(p.id)||0,ok=p.enInventario!==false,g=p.precioSugerido-p.precioMayor;
   return `<article class="lc${q?' sel':''}${ok?'':' na'}" data-id="${esc(p.id)}"><button class="open" type="button" aria-label="Ver ficha de ${esc(p.nombre)}"><div class="ph">${pr?`<img loading="lazy" src="${srcOf(pr,1)}" alt="${esc(p.nombre)}">`:`<div class="none">${ICON_IMG}Sin fotos todavía</div>`}
   ${canEdit?`<span class="badge">${ICON_CAM}${n}</span>${m.ugcReady?'<span class="ugc">UGC listo</span>':''}`:''}</div>
-  <div class="info"><div class="meta"><span class="cat">${esc(p.coleccion)}</span>${canEdit&&m.sku?`<span>${esc(m.sku)}</span>`:''}</div><h3>${esc(p.nombre)}</h3>
+  <div class="info"><div class="meta"><span class="cat">${esc(p.coleccion)}</span>${p.codigo?`<span>Cód. ${esc(p.codigo)}</span>`:''}${canEdit&&m.sku?`<span>${esc(m.sku)}</span>`:''}</div><h3>${esc(p.nombre)}</h3>
   ${canEdit?`<span class="avail ${ac}"><i></i>${al}</span>`:''}</div></button>
   <div class="buy"><div class="prices"><span class="pm">${col(p.precioMayor)}<small>al por mayor</small></span><span class="ps">Sugerido <b>${col(p.precioSugerido)}</b></span></div>
   ${g>0?`<span class="gain">Ganás ${col(g)} por unidad</span>`:''}
@@ -368,7 +368,7 @@ function totals(){const it=items();const u=it.reduce((a,x)=>a+x.n,0),inv=it.redu
 const pct=v=>(100*v).toFixed(0)+'%';
 function order(){
  if(!PRODUCTS.length)return;const {it,u,inv,venta,env,total,gan}=totals();
- $('olist').innerHTML=it.length?it.map(x=>`<li><span>${x.n}× ${esc(x.p.nombre)}</span><span>${col(x.n*x.p.precioMayor)}</span></li>`).join(''):'<li class="note">Todavía no hay productos en tu pedido.</li>';
+ $('olist').innerHTML=it.length?it.map(x=>`<li><span>${x.n}× ${esc(x.p.nombre)}${x.p.codigo?` <small style="opacity:.7">Cód. ${esc(x.p.codigo)}</small>`:''}</span><span>${col(x.n*x.p.precioMayor)}</span></li>`).join(''):'<li class="note">Todavía no hay productos en tu pedido.</li>';
  $('osum').innerHTML=`<div><span>Unidades</span><b>${u}</b></div><div><span>Vendés al precio sugerido</span><b>${col(venta)}</b></div><div><span>Productos al por mayor</span><b>${col(inv)}</b></div><div><span>Envío (Correos de CR)</span><b>${col(env)}</b></div><div class="total"><span>Total a pagar<small>Productos + envío</small></span><b>${col(total)}</b></div>`;
  $('oreveal').innerHTML=u&&gan<=0?`<span class="lbl">Tu ganancia con Home with Love</span><span class="big">Sumá más productos</span><span class="ex">Con este pedido el envío (${col(env)}) se lleva la ganancia. Agregá más productos para que el envío pese menos y empieces a ganar.</span>`:u?`<span class="lbl">Tu ganancia con Home with Love</span><span class="big">${col(gan)}</span><span class="ex">Ya restado el envío. Margen de ${venta?pct(gan/venta):'0%'} si vendés todo al precio sugerido. Si repetís este pedido cada semana, son ${col(4*gan)} al mes.</span>`:`<span class="lbl">Tu ganancia con Home with Love</span><span class="big">${col(0)}</span><span class="ex">Agregá productos y mirá cuánto podés ganar revendiendo.</span>`;
  const st=$('ostatus');st.className='status'+(u>=MIN?' ok':'');
@@ -392,7 +392,7 @@ function orderUrl(show){const m=$('odMsg');if(show)m.className='msg err';const s
  if(!$('odOk').checked){say('Marcá la casilla para aceptar el uso de tus datos para este pedido.');return null}
  const {it,u,inv,env,total}=totals();if(u<MIN){say('El pedido necesita al menos 3 productos.');return null}
  const hoy=new Date().toLocaleDateString('es-CR',{day:'2-digit',month:'2-digit',year:'numeric'});
- const txt=['¡Hola Home with Love! 💕 Quiero hacer este pedido al por mayor:',`Fecha: ${hoy}`,'','*Productos*',...it.map(x=>`• ${x.n} × ${x.p.nombre} — ${col(x.n*x.p.precioMayor)}`),'',`Unidades: ${u}`,`Productos: ${col(inv)}`,`Envío (Correos de CR): ${col(env)}`,`*Total a pagar: ${col(total)}*`,'','*Mis datos*',`Nombre: ${name}`,`WhatsApp: +506 ${tel.slice(0,4)} ${tel.slice(4)}`,`Dirección: ${addr}`,'','¿Me confirman disponibilidad, por favor?'].join('\n');
+ const txt=['¡Hola Home with Love! 💕 Quiero hacer este pedido al por mayor:',`Fecha: ${hoy}`,'','*Productos*',...it.map(x=>`• ${x.n} × ${x.p.nombre}${x.p.codigo?` (Cód. ${x.p.codigo})`:''} — ${col(x.n*x.p.precioMayor)}`),'',`Unidades: ${u}`,`Productos: ${col(inv)}`,`Envío (Correos de CR): ${col(env)}`,`*Total a pagar: ${col(total)}*`,'','*Mis datos*',`Nombre: ${name}`,`WhatsApp: +506 ${tel.slice(0,4)} ${tel.slice(4)}`,`Dirección: ${addr}`,'','¿Me confirman disponibilidad, por favor?'].join('\n');
  return 'https://wa.me/'+WA+'?text='+encodeURIComponent(txt);
 }
 // Un solo clic: el botón es un enlace real; si los datos están bien, apunta al chat con el pedido escrito.
@@ -565,7 +565,7 @@ function renderFicha(){
   ${prev}
  </div><div>
   <p class="desc">${esc(p.descripcion)}</p>
-  <dl class="kv"><dt>Categoría</dt><dd>${esc(p.coleccion)}</dd><dt>Material</dt><dd>${esc(p.material)}</dd><dt>Precio al por mayor</dt><dd>${col(p.precioMayor)}</dd><dt>Precio sugerido</dt><dd>${col(p.precioSugerido)}</dd>${p.precioSugerido>p.precioMayor?`<dt>Ganancia por unidad</dt><dd>${col(p.precioSugerido-p.precioMayor)}</dd>`:''}${canEdit?`<dt>Fotos</dt><dd>${list.length}</dd><dt>Actualizado</dt><dd>${m.updatedAt?fdate(m.updatedAt):'—'}</dd>`:''}</dl>
+  <dl class="kv">${p.codigo?`<dt>Código</dt><dd>${esc(p.codigo)}</dd>`:''}<dt>Categoría</dt><dd>${esc(p.coleccion)}</dd><dt>Material</dt><dd>${esc(p.material)}</dd><dt>Precio al por mayor</dt><dd>${col(p.precioMayor)}</dd><dt>Precio sugerido</dt><dd>${col(p.precioSugerido)}</dd>${p.precioSugerido>p.precioMayor?`<dt>Ganancia por unidad</dt><dd>${col(p.precioSugerido-p.precioMayor)}</dd>`:''}${canEdit?`<dt>Fotos</dt><dd>${list.length}</dd><dt>Actualizado</dt><dd>${m.updatedAt?fdate(m.updatedAt):'—'}</dd>`:''}</dl>
   ${canEdit?'':(p.enInventario!==false?`<div class="acts"><button class="btn" id="fAdd" type="button">Agregar al pedido${qty.get(p.id)?` (${qty.get(p.id)} en el pedido)`:''}</button></div>`:'<p class="ro">Agotado por ahora.</p>')}
   ${canEdit?`<div class="f"><label for="sku">Código o SKU</label><div class="row2"><input id="sku" value="${esc(m.sku||'')}" placeholder="El catálogo no trae códigos" ${canEdit?'':'disabled'} style="flex:1"> ${canEdit?'<button class="btn s g" id="skuSave">Guardar</button>':''}</div></div>
   <div class="acts"><button class="btn t" id="toUgc">Utilizar para crear video UGC</button><button class="btn g" id="dlAll" ${list.length?'':'disabled'}>Descargar todas (ZIP)</button></div>`:''}
