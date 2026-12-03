@@ -310,7 +310,19 @@ const col=n=>'₡'+Math.round(n).toLocaleString('es-CR');
 const fdate=iso=>{try{return new Date(iso).toLocaleString('es-CR',{dateStyle:'medium',timeStyle:'short'})}catch(e){return iso}};
 const fsize=b=>b>1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.round(b/1024)+' KB';
 const blobUrl=id=>'/_blob/'+encodeURIComponent(id);
-const srcOf=(i,th)=>i.src||blobUrl(th?(i.thumbAssetId||i.assetId):i.assetId);
+const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const srcOf=(i,th)=>i.src||(i.gal?BLANK:blobUrl(th?(i.thumbAssetId||i.assetId):i.assetId));
+// Fotos extra (colores/diseños): una tira por producto, se recorta en el navegador al abrir la ficha.
+const galLoading=new Map();
+function loadGal(pid){
+ const todo=images.filter(i=>i.productId===pid&&i.gal&&!i.src);if(!todo.length)return Promise.resolve();
+ if(galLoading.has(pid))return galLoading.get(pid);
+ const files=[...new Set(todo.map(i=>i.gal.f))];
+ const pr=Promise.all(files.map(f=>new Promise(res=>{const im=new Image();im.decoding='async';im.onload=async()=>{
+  for(const i of todo.filter(t=>t.gal.f===f)){try{const c=document.createElement('canvas');c.width=i.gal.w;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,i.gal.x,0,i.gal.w,im.naturalHeight,0,0,i.gal.w,im.naturalHeight);
+   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(b)i.src=URL.createObjectURL(b);c.width=c.height=0}catch(e){}}res()};im.onerror=()=>res();im.src=f})))
+  .then(()=>{galLoading.delete(pid);if(openId===pid&&$('dFicha').open)renderFicha()});
+ galLoading.set(pid,pr);return pr}
 const ICON_CAM='<svg viewBox="0 0 24 24"><path d="M9 3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3zm3 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg>';
 const ICON_IMG='<svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 12 4-5 3 4 2-2 5 5H4zm11-8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>';
 
@@ -552,7 +564,7 @@ function notesText(n){
 }
 
 // ---------- ficha ----------
-function openFicha(pid){openId=pid;selImg=null;$('fBody').scrollTop=0;renderFicha();const d=$('dFicha');if(!d.open)d.showModal()}
+function openFicha(pid){loadGal(pid);openId=pid;selImg=null;$('fBody').scrollTop=0;renderFicha();const d=$('dFicha');if(!d.open)d.showModal()}
 function renderFicha(){
  const p=byId[openId];if(!p)return;const list=imgsOf(p.id),m=meta[p.id]||{},pr=primaryOf(p.id);
  const cur=list.find(i=>i.id===selImg)||pr;if(cur)selImg=cur.id;
@@ -700,7 +712,7 @@ function refresh(){stats();renderGrid();if(openId&&$('dFicha').open)renderFicha(
  PRODUCTS.forEach(p=>byId[p.id]=p);CATS=[...new Set(PRODUCTS.map(p=>p.coleccion))];
  $('cat').innerHTML+=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
  // Fotos publicadas con la página: cualquiera con el enlace las ve, sin iniciar sesión.
- let STATIC=[];try{const r=await fetch('data/fotos.json');if(r.ok){const f=await r.json();STATIC=Object.entries(f).flatMap(([pid,L])=>byId[pid]?L.map((src,k)=>({id:pid+'-s'+(k+1),productId:pid,src,order:k+1,fileName:src.split('/').pop()})):[])}}catch(e){}
+ let STATIC=[];try{const r=await fetch('data/fotos.json');if(r.ok){const f=await r.json();STATIC=Object.entries(f).flatMap(([pid,L])=>byId[pid]?L.map((src,k)=>{const[f,r]=src.split('#'),[x,w]=(r||'').split(',').map(Number);return{id:pid+'-s'+(k+1),productId:pid,src:r?'':src,gal:r?{f,x,w}:null,order:k+1,fileName:f.split('/').pop()}}):[])}}catch(e){}
  images=STATIC;
  refresh();order();
  if(!window.claude||!claude.use)return;
